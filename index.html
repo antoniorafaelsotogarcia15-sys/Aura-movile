@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+
+<title>AURA</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+
+background:#000;
+
+height:100vh;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+font-family:Arial;
+
+overflow:hidden;
+
+}
+
+.container{
+
+text-align:center;
+
+}
+
+#ring{
+
+width:260px;
+
+height:260px;
+
+border-radius:50%;
+
+border:8px solid #00ff66;
+
+box-shadow:
+
+0 0 20px #00ff66,
+
+0 0 60px #00ff66,
+
+0 0 120px #00ff66;
+
+transition:.1s;
+
+}
+
+h1{
+
+margin-top:30px;
+
+color:#00ff66;
+
+letter-spacing:12px;
+
+}
+
+#estado{
+
+color:white;
+
+margin-top:15px;
+
+}
+
+button{
+
+margin-top:25px;
+
+width:90px;
+
+height:90px;
+
+border-radius:50%;
+
+border:none;
+
+background:#00ff66;
+
+font-size:35px;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<div id="ring"></div>
+
+<h1>AURA</h1>
+
+<p id="estado">
+
+Toca para hablar
+
+</p>
+
+<button id="micro">
+
+🎤
+
+</button>
+
+</div>
+
+<script>
+
+const ring=
+document
+.getElementById(
+"ring"
+);
+
+const estado=
+document
+.getElementById(
+"estado"
+);
+
+const SpeechRecognition=
+window
+.SpeechRecognition||
+
+window
+.webkitSpeechRecognition;
+
+const rec=
+new SpeechRecognition();
+
+rec.lang=
+"es-ES";
+
+function hablar(t){
+
+let s=
+new SpeechSynthesisUtterance(
+t
+);
+
+s.lang=
+"es-ES";
+
+speechSynthesis
+.speak(
+s
+);
+
+}
+
+async function reaccionar(){
+
+try{
+
+let stream=
+
+await navigator
+.mediaDevices
+.getUserMedia(
+{
+audio:true
+}
+);
+
+const audio=
+new AudioContext();
+
+const source=
+audio
+.createMediaStreamSource(
+stream
+);
+
+const analyser=
+audio
+.createAnalyser();
+
+source.connect(
+analyser
+);
+
+const data=
+new Uint8Array(
+analyser.frequencyBinCount
+);
+
+function loop(){
+
+analyser
+.getByteFrequencyData(
+data
+);
+
+let volumen=
+
+data.reduce(
+(a,b)=>a+b
+)/data.length;
+
+let escala=
+
+1+
+volumen/250;
+
+ring.style
+.transform=
+
+`scale(${escala})`;
+
+requestAnimationFrame(
+loop
+);
+
+}
+
+loop();
+
+}
+
+catch{}
+
+}
+
+function abrirYoutube(
+video
+){
+
+window.open(
+
+`https://www.youtube.com/results?search_query=${encodeURIComponent(video)}`,
+
+"_blank"
+
+);
+
+}
+
+function abrirWeb(
+sitio
+){
+
+window.open(
+sitio,
+"_blank"
+);
+
+}
+
+function resolver(
+txt
+){
+
+try{
+
+let exp=
+
+txt
+.replace(
+"más",
+"+"
+)
+
+.replace(
+"menos",
+"-"
+)
+
+.replace(
+"por",
+"*"
+)
+
+.replace(
+"entre",
+"/"
+);
+
+let r=
+
+eval(
+exp
+);
+
+hablar(
+"Resultado " +
+r
+);
+
+}
+
+catch{
+
+hablar(
+"No pude resolver eso"
+);
+
+}
+
+}
+
+function responder(
+txt
+){
+
+txt=
+txt
+.toLowerCase();
+
+estado.innerText=
+txt;
+
+if(
+txt.includes(
+"youtube"
+)
+){
+
+let q=
+
+txt
+.replace(
+"pon el video",
+""
+)
+
+.replace(
+"en youtube",
+""
+
+);
+
+hablar(
+"Abriendo YouTube"
+);
+
+abrirYoutube(
+q
+);
+
+return;
+
+}
+
+if(
+txt.includes(
+"abre google"
+)
+){
+
+abrirWeb(
+"https://google.com"
+);
+
+hablar(
+"Abriendo"
+);
+
+return;
+
+}
+
+if(
+
+txt.includes(
+"cuánto es"
+)
+
+||
+
+txt.includes(
+"+"
+)
+
+||
+
+txt.includes(
+"-"
+
+)
+
+){
+
+resolver(
+txt
+);
+
+return;
+
+}
+
+hablar(
+"Escuché " +
+txt
+);
+
+}
+
+micro.onclick=
+()=>{
+
+rec.start();
+
+hablar(
+"Te escucho"
+);
+
+};
+
+rec.onresult=
+e=>{
+
+let t=
+
+e.results[0][0]
+.transcript;
+
+responder(
+t
+);
+
+};
+
+reaccionar();
+
+hablar(
+"Hola. Soy Aura."
+);
+
+</script>
+
+</body>
+
+</html>
